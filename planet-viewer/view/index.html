@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet Export Viewer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="panel">
+  <header>
+    <a id="home-link" class="small" href="../" hidden>← All generations</a>
+    <h1>Planet export viewer</h1>
+    <p id="meta" class="dim">Loading…</p>
+  </header>
+
+  <section>
+    <p>The planet is stored as <b>10 rhombic tiles</b>, each two faces of an icosahedron, one PNG per tile and layer.
+      Hover to read a texel, click to select a region (its outline is highlighted), and right-click a region to download
+      exactly that part of each layer.</p>
+  </section>
+
+  <section>
+    <h2>View</h2>
+    <label class="row">Relief <input id="exag" type="range" min="0" max="2" step="0.01" value="1"><output id="exag-out">1.00×</output></label>
+    <p class="dim small">1× is true scale: heights in blocks on a planet of the export's radius.</p>
+    <label class="row"><input id="flatten" type="checkbox" checked> Flat sea surface</label>
+    <label class="row"><input id="edges" type="checkbox" checked> Tile edges and face diagonals</label>
+    <label class="row">Region size <select id="gran"></select></label>
+  </section>
+
+  <section>
+    <h2>Under the cursor</h2>
+    <dl id="hover" class="kv"><dt>—</dt><dd>move over the planet</dd></dl>
+  </section>
+
+  <section>
+    <h2>Selected region</h2>
+    <dl id="region" class="kv"><dt>—</dt><dd>click the planet</dd></dl>
+    <div id="region-actions" class="actions" hidden>
+      <button data-dl="height">Height PNG</button>
+      <button data-dl="biomes">Biomes PNG</button>
+      <button data-dl="json">Region JSON</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Download the export</h2>
+    <p class="dim"><a id="json-link" href="#">export.json</a>: layout, tile corners, height scale and legend.</p>
+    <table id="files"><thead><tr><th>Tile</th><th>Height</th><th>Biomes</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>How to read it</h2>
+    <ul class="dim small">
+      <li><b>Pixel → sphere.</b> In tile K, pixel (x, y) is at s = (x + 0.5)/n, t = (y + 0.5)/n. The point on the face is
+        c00 + s(c10 − c00) + t(c01 − c00) where s + t ≤ 1, else c11 + (1 − t)(c10 − c11) + (1 − s)(c01 − c11), normalised
+        onto the unit sphere (z north). Corners are in export.json.</li>
+      <li><b>Height.</b> 16-bit greyscale: y = bottom_y + value / units_per_block.</li>
+      <li><b>Biomes.</b> 8-bit palette: index 0 is no data; else biome = (index − 1) / 14, cover = (index − 1) % 14.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Legend</h2>
+    <p class="dim small">Biomes by share of the planet; open one for its covers, as shares of that biome. (Palette index in brackets.)</p>
+    <ul id="legend" class="legend"></ul>
+  </section>
+</aside>
+
+<main id="stage">
+  <canvas id="gpu"></canvas>
+  <div id="status">Loading…</div>
+  <div id="menu" class="menu" hidden>
+    <div class="menu-title" id="menu-title"></div>
+    <button data-dl="height">Save height PNG</button>
+    <button data-dl="biomes">Save biomes PNG</button>
+    <button data-dl="json">Save region JSON</button>
+  </div>
+</main>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

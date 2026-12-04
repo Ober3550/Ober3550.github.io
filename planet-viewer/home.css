@@ -1,0 +1,62 @@
+:root {
+  --bg: #0d1016;
+  --panel: #151a22;
+  --line: #262e3a;
+  --text: #dfe5ee;
+  --dim: #8b96a8;
+  --accent: #ffd24a;
+  --link: #7cb4ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--link); }
+.dim { color: var(--dim); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+header.wrap { padding-top: 48px; padding-bottom: 16px; }
+h1 { font-size: 34px; margin: 0 0 12px; letter-spacing: -0.01em; }
+.lede { font-size: 17px; max-width: 760px; margin: 0 0 10px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 36px 0 12px; }
+main { padding-bottom: 32px; }
+#latest { margin-top: 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.card.big { flex-direction: row; }
+.card .thumb { display: block; background: #000; }
+.card img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+.card.big .thumb { flex: 0 0 58%; }
+.card .body { padding: 14px 16px 16px; min-width: 0; }
+.card h3 { margin: 0 0 6px; font-size: 18px; text-transform: capitalize; }
+.card h3 a { color: var(--text); text-decoration: none; }
+.card h3 a:hover { color: var(--accent); }
+.tag { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #000; background: var(--accent); border-radius: 4px; padding: 1px 6px; margin-bottom: 8px; }
+.note { margin: 0 0 10px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 12px; font-size: 13px; }
+dt { color: var(--dim); }
+dd { margin: 0; overflow-wrap: anywhere; }
+code { font-size: 12px; }
+.links { margin: 0; display: flex; align-items: center; gap: 14px; font-size: 14px; }
+.button {
+  display: inline-block; padding: 6px 12px; border-radius: 6px;
+  background: #1e2530; border: 1px solid var(--line); color: var(--text); text-decoration: none;
+}
+.button:hover { border-color: var(--accent); }
+footer.wrap { padding-top: 16px; padding-bottom: 40px; border-top: 1px solid var(--line); font-size: 13px; }
+@media (max-width: 760px) {
+  .card.big { flex-direction: column; }
+  header.wrap { padding-top: 28px; }
+  h1 { font-size: 26px; }
+}

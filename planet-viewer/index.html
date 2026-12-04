@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet Simulator</title>
+<meta name="description" content="Planets grown by plate tectonics, erosion and rivers, exported as icosphere tiles for games.">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header class="wrap">
+  <h1>Planet Simulator</h1>
+  <p class="lede">Whole planets grown on the GPU: plate tectonics raise the land, rain and rivers carve it, and the
+    climate sorts it into biomes. Each generation below is one finished world, exported as heightmap and biome tiles
+    on an icosphere, ready to load into a game.</p>
+  <p class="dim">Open a generation to spin the globe, read any texel and save any region of the tiles.
+    The format is described in <a href="https://github.com/Ober3550/planet-simulator/blob/main/docs/export.md">docs/export.md</a>;
+    the code is on <a href="https://github.com/Ober3550/planet-simulator">GitHub</a>.</p>
+</header>
+
+<main class="wrap">
+  <section id="latest"></section>
+  <h2 id="all-title" hidden>All generations</h2>
+  <section id="all" class="grid"></section>
+  <p id="status" class="dim">Loading generations…</p>
+</main>
+
+<footer class="wrap dim">Generations are kept as published; newer ones show the simulation as it improves.</footer>
+
+<script>
+const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mb = (b) => `${(b / 1e6).toFixed(0)} MB`;
+
+function card(g, big) {
+  const view = `view/?gen=${encodeURIComponent(g.id)}`;
+  const sim = g.simulator || {};
+  const commit = sim.commit && sim.commit !== 'unknown'
+    ? `<a href="${esc(sim.url)}"><code>${esc(sim.commit.slice(0, 7))}</code></a>${sim.dirty ? ' <span title="built with uncommitted changes">+ local changes</span>' : ''}`
+    : 'unknown';
+  return `<article class="card${big ? ' big' : ''}">
+    <a class="thumb" href="${view}"><img src="g/${esc(g.id)}/preview.png" alt="Map of ${esc(g.target)}, seed ${esc(g.seed)}" loading="lazy"></a>
+    <div class="body">
+      ${big ? '<div class="tag">Latest</div>' : ''}
+      <h3><a href="${view}">${esc(g.preset)} · seed ${esc(g.seed)}</a></h3>
+      ${g.note ? `<p class="note">${esc(g.note)}</p>` : ''}
+      <dl>
+        <dt>Published</dt><dd>${fmtDate(g.published)}</dd>
+        <dt>Generated</dt><dd>${fmtDate(g.generated_at)}</dd>
+        <dt>Simulator</dt><dd>${commit}</dd>
+        <dt>Target</dt><dd>${esc(g.target)}</dd>
+        <dt>Tiles</dt><dd>10 × ${g.pixels}², ${g.texel_m} m texels · ${mb(g.bytes)}</dd>
+      </dl>
+      <p class="links"><a class="button" href="${view}">Open viewer</a> <a href="g/${esc(g.id)}/export.json">export.json</a></p>
+    </div>
+  </article>`;
+}
+
+fetch('generations.json').then((r) => r.json()).then((m) => {
+  const gens = m.generations || [];
+  document.getElementById('status').hidden = true;
+  if (!gens.length) { document.getElementById('status').textContent = 'Nothing published yet.'; document.getElementById('status').hidden = false; return; }
+  document.getElementById('latest').innerHTML = card(gens[0], true);
+  if (gens.length > 1) {
+    document.getElementById('all-title').hidden = false;
+    document.getElementById('all').innerHTML = gens.slice(1).map((g) => card(g, false)).join('');
+  }
+}).catch((e) => { document.getElementById('status').textContent = `Could not load generations.json: ${e.message}`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "generations": [
+    {
+      "id": "2026-12-04-planetsmith-s4",
+      "published": "2026-12-04",
+      "generated_at": "2026-12-04T08:52:57Z",
+      "target": "Planetsmith (sphere, 512 tall, sea 192)",
+      "preset": "planetsmith",
+      "seed": 4,
+      "pixels": 2048,
+      "texel_m": 1.0,
+      "simulator": {
+        "commit": "3517393",
+        "dirty": null,
+        "url": "https://github.com/Ober3550/planet-simulator/commit/3517393"
+      },
+      "note": "First published world: plates, rivers and lakes at Planetsmith scale.",
+      "bytes": 29393135
+    }
+  ]
+}
