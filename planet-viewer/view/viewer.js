@@ -510,6 +510,7 @@ function setupInput() {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.moved += Math.abs(dx) + Math.abs(dy);
       drag.x = e.clientX; drag.y = e.clientY;
+      if (e.shiftKey) { zoomBy(Math.exp(dy * 0.01)); return; } // shift + drag: zoom
       const k = 0.005 * Math.min(1, (cam.dist - 1) * 0.8);
       cam.yaw -= dx * k;
       cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * k));
@@ -538,11 +539,25 @@ function setupInput() {
       canvas.classList.remove('dragging');
     }
   };
+  // Safari pinches with its own gesture events and would zoom the page;
+  // take the gesture for the globe instead (its trackpad has no touches).
+  let gestureScale = 1;
+  canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); gestureScale = 1; });
+  canvas.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (down.size < 2 && e.scale > 0) zoomBy(gestureScale / e.scale);
+    gestureScale = e.scale;
+  });
+  canvas.addEventListener('gestureend', (e) => e.preventDefault());
+  // Keep two-finger moves on the canvas from scrolling or zooming the page.
+  canvas.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   canvas.addEventListener('pointerup', (e) => release(e, false));
   canvas.addEventListener('pointercancel', (e) => release(e, true));
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    zoomBy(Math.exp(e.deltaY * 0.0015));
+    // A trackpad pinch (and Chrome's emulated one) arrives as ctrl + wheel
+    // with small deltas; a mouse wheel's are larger.
+    zoomBy(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
   }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
@@ -698,7 +713,7 @@ async function main() {
     setupInput();
     readyText = matchMedia('(pointer: coarse)').matches
       ? 'Drag to orbit, pinch to zoom. Tap selects a region; long-press to save it.'
-      : 'Drag to orbit, scroll to zoom. Click selects a region; right-click to save it.';
+      : 'Drag to orbit; scroll, pinch or shift-drag to zoom. Click selects a region; right-click to save it.';
     status(readyText);
     window.__viewerReady = true;
     window.__viewerCam = cam; // for tests
