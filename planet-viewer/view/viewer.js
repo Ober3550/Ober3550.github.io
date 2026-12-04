@@ -478,15 +478,35 @@ function showRegion() {
 
 function setupInput() {
   const canvas = $('gpu');
-  let drag = null;
+  // Pointers down on the canvas: one drags (orbit) or clicks; two pinch
+  // (zoom). A pinch never ends in a click, even when a finger stays down.
+  const down = new Map();
+  let drag = null, pinch = null;
+  const zoomBy = (f) => {
+    cam.dist = 1 + Math.max(0.003, Math.min(8, (cam.dist - 1) * f));
+    requestDraw();
+  };
+  const spread = () => { const [a, b] = [...down.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
-    drag = { x: e.clientX, y: e.clientY, moved: 0 };
     canvas.setPointerCapture(e.pointerId);
-    canvas.classList.add('dragging');
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (down.size === 1) {
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+      canvas.classList.add('dragging');
+    } else if (down.size === 2) {
+      drag = null;
+      pinch = { d: spread() };
+    }
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (drag) {
+    if (!down.has(e.pointerId)) { if (e.pointerType === 'mouse') showHover(pick(e.clientX, e.clientY)); return; }
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && down.size >= 2) {
+      const d = spread();
+      if (d > 0 && pinch.d > 0) zoomBy(pinch.d / d);
+      pinch.d = d;
+    } else if (drag && drag.id === e.pointerId) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.moved += Math.abs(dx) + Math.abs(dy);
       drag.x = e.clientX; drag.y = e.clientY;
@@ -494,28 +514,35 @@ function setupInput() {
       cam.yaw -= dx * k;
       cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * k));
       requestDraw();
-    } else {
-      showHover(pick(e.clientX, e.clientY));
     }
   });
-  canvas.addEventListener('pointerup', (e) => {
-    if (!drag) return;
-    canvas.releasePointerCapture(e.pointerId);
-    canvas.classList.remove('dragging');
-    if (drag.moved < 5) {
+  const release = (e, cancelled) => {
+    if (!down.has(e.pointerId)) return;
+    down.delete(e.pointerId);
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (!cancelled && !pinch && drag && drag.id === e.pointerId && drag.moved < 5) {
       const hit = pick(e.clientX, e.clientY);
+      if (hit && e.pointerType !== 'mouse') showHover(hit);
       selected = hit ? regionAt(hit) : null;
       buildRegionLines();
       showRegion();
       requestDraw();
     }
-    drag = null;
-  });
+    if (down.size === 1 && pinch) {
+      // Back to one finger after a pinch: keep orbiting, no click.
+      const [[id, p]] = [...down.entries()];
+      drag = { id, x: p.x, y: p.y, moved: Infinity };
+      pinch = null;
+    } else if (down.size === 0) {
+      drag = null; pinch = null;
+      canvas.classList.remove('dragging');
+    }
+  };
+  canvas.addEventListener('pointerup', (e) => release(e, false));
+  canvas.addEventListener('pointercancel', (e) => release(e, true));
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    const h = cam.dist - 1;
-    cam.dist = 1 + Math.max(0.003, Math.min(8, h * Math.exp(e.deltaY * 0.0015)));
-    requestDraw();
+    zoomBy(Math.exp(e.deltaY * 0.0015));
   }, { passive: false });
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
@@ -669,9 +696,12 @@ async function main() {
     fillPage(counts);
     buildEdgeLines();
     setupInput();
-    readyText = 'Drag to orbit, scroll to zoom. Click selects a region; right-click to save it.';
+    readyText = matchMedia('(pointer: coarse)').matches
+      ? 'Drag to orbit, pinch to zoom. Tap selects a region; long-press to save it.'
+      : 'Drag to orbit, scroll to zoom. Click selects a region; right-click to save it.';
     status(readyText);
     window.__viewerReady = true;
+    window.__viewerCam = cam; // for tests
     requestDraw();
   } catch (err) {
     status(`Error: ${err.message}`);
