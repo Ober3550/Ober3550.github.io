@@ -2,6 +2,23 @@
   "format": 1,
   "generations": [
     {
+      "id": "2026-12-05-planetsmith-s4",
+      "published": "2026-12-05",
+      "generated_at": "2026-12-05T05:25:37Z",
+      "target": "Planetsmith (sphere, 512 tall, sea 192)",
+      "preset": "planetsmith",
+      "seed": 4,
+      "pixels": 2048,
+      "texel_m": 1.0,
+      "simulator": {
+        "commit": "4a4ed00cfa40",
+        "dirty": true,
+        "url": "https://github.com/Ober3550/planet-simulator/commit/4a4ed00cfa40"
+      },
+      "note": "Removed evaporation during erosion. Increased continental coverage",
+      "bytes": 43360632
+    },
+    {
       "id": "2026-12-04-planetsmith-s4",
       "published": "2026-12-04",
       "generated_at": "2026-12-04T08:52:57Z",

@@ -326,6 +326,16 @@ function regionRect(r) {
   const size = n / r.k;
   return { x0: r.i * size, y0: r.j * size, x1: (r.i + 1) * size, y1: (r.j + 1) * size };
 }
+// The region's index, as the simulator app names it (src/region.zig): the
+// tile, then one digit per halving of the side, coarsest first, each
+// (s half) + 2 (t half). It names the same area at any resolution.
+function regionIndex(r) {
+  let out = String(r.tile);
+  const level = Math.round(Math.log2(r.k));
+  if (level > 0) out += '-';
+  for (let l = level - 1; l >= 0; l--) out += String(((r.i >> l) & 1) + 2 * ((r.j >> l) & 1));
+  return out;
+}
 function regionLabel(r) {
   const q = regionRect(r);
   return `tile ${r.tile}, x ${q.x0}–${q.x1 - 1}, y ${q.y0}–${q.y1 - 1}`;
@@ -356,6 +366,7 @@ function regionJson(r) {
   const at = (x, y) => { const p = forward(r.tile, x / n, y / n); return { unit: p.map((v) => +v.toFixed(6)), lat_lon: latLon(p).map((v) => +v.toFixed(5)) }; };
   const cx = Math.floor((q.x0 + q.x1) / 2), cy = Math.floor((q.y0 + q.y1) / 2);
   return {
+    index: regionIndex(r),
     tile: r.tile,
     tile_pixels: n,
     pixels: { x0: q.x0, y0: q.y0, x1_exclusive: q.x1, y1_exclusive: q.y1 },
@@ -464,6 +475,7 @@ function showRegion() {
   const j = regionJson(selected);
   const q = j.pixels;
   const rows = [
+    ['Index', `<code>${j.index}</code>`],
     ['Tile', selected.tile],
     ['Pixels', `x ${q.x0}–${q.x1_exclusive - 1}, y ${q.y0}–${q.y1_exclusive - 1} (${q.x1_exclusive - q.x0}²)`],
     ['s', `${j.s_range[0].toFixed(4)} – ${j.s_range[1].toFixed(4)}`],
